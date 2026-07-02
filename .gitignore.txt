@@ -1,0 +1,13 @@
+# Arduino compilation files
+build/
+*.elf
+*.hex
+*.bin
+
+# Windows OS generated files
+Thumbs.db
+
+# Future-proofing for backend/frontend
+node_modules/
+.env
+__pycache__/

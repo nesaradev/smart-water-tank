@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Water Tank Level Monitor — Full Technical Manual</title>
+<style>
+  /* ── Reset & Base ─────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:       #1a1f2e;
+    --sub:       #4a5270;
+    --rule:      #d0d6e8;
+    --bg:        #f7f8fc;
+    --surface:   #ffffff;
+    --accent:    #1447e6;
+    --accent2:   #0b9981;
+    --warn:      #e04b2a;
+    --code-bg:   #111827;
+    --code-fg:   #e2e8f0;
+    --tag-blue:  #dbeafe;
+    --tag-green: #d1fae5;
+    --tag-amber: #fef3c7;
+    --tag-red:   #fee2e2;
+    --r: 8px;
+  }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.7;
+  }
+
+  /* ── Cover ───────────────────────────────────── */
+  .cover {
+    background: linear-gradient(135deg, #0f1729 0%, #1447e6 60%, #0b9981 100%);
+    color: white;
+    padding: 4rem 2rem 3rem;
+    text-align: center;
+  }
+  .cover .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 100px;
+    padding: 0.3rem 1.1rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1.4rem;
+  }
+  .cover h1 {
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    font-weight: 800;
+    line-height: 1.2;
+    max-width: 760px;
+    margin: 0 auto 1rem;
+  }
+  .cover p {
+    opacity: 0.82;
+    font-size: 1.05rem;
+    max-width: 580px;
+    margin: 0 auto 2rem;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+    opacity: 0.7;
+  }
+
+  /* ── Layout ──────────────────────────────────── */
+  .toc-sidebar {
+    position: fixed;
+    top: 0; left: 0;
+    width: 260px;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border-right: 1px solid var(--rule);
+    padding: 1.5rem 1rem;
+    font-size: 0.82rem;
+    z-index: 100;
+  }
+  .toc-sidebar h2 {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sub);
+    margin-bottom: 1rem;
+  }
+  .toc-sidebar a {
+    display: block;
+    color: var(--sub);
+    text-decoration: none;
+    padding: 0.28rem 0.5rem;
+    border-radius: 4px;
+    line-height: 1.4;
+    transition: all 0.15s;
+  }
+  .toc-sidebar a:hover { background: var(--tag-blue); color: var(--accent); }
+  .toc-sidebar .toc-phase {
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 0.8rem;
+    padding: 0.28rem 0.5rem;
+  }
+  .toc-sidebar .toc-sub { padding-left: 1.1rem; }
+
+  .main {
+    margin-left: 260px;
+    padding: 0;
+  }
+
+  @media (max-width: 900px) {
+    .toc-sidebar { display: none; }
+    .main { margin-left: 0; }
+  }
+
+  /* ── Sections ────────────────────────────────── */
+  .phase-header {
+    padding: 2.5rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--rule);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 50;
+  }
+  .phase-eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+  .phase-header h2 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .section-body {
+    padding: 2rem 2.5rem 3rem;
+    max-width: 900px;
+  }
+
+  /* ── Typography ──────────────────────────────── */
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 2rem 0 0.7rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 2px solid var(--rule);
+  }
+  h4 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 1.3rem 0 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  p { margin-bottom: 0.85rem; }
+  ul, ol { margin: 0.5rem 0 1rem 1.5rem; }
+  li { margin-bottom: 0.4rem; }
+  strong { color: var(--ink); }
+
+  /* ── Steps ───────────────────────────────────── */
+  .steps { counter-reset: step; list-style: none; margin: 0 0 1.5rem; padding: 0; }
+  .steps > li {
+    counter-increment: step;
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+    align-items: flex-start;
+  }
+  .steps > li::before {
+    content: counter(step);
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    background: var(--accent);
+    color: white;
+    border-radius: 50%;
+    font-size: 0.78rem;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 0.15rem;
+  }
+  .steps > li .step-content { flex: 1; }
+
+  /* ── Wire table ──────────────────────────────── */
+  .wire-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.87rem;
+    margin: 1rem 0 1.5rem;
+    border-radius: var(--r);
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+  .wire-table th {
+    background: var(--ink);
+    color: white;
+    padding: 0.6rem 0.9rem;
+    text-align: left;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .wire-table td {
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .wire-table tr:last-child td { border-bottom: none; }
+  .wire-table tr:nth-child(even) td { background: var(--bg); }
+  .wire-table tr:hover td { background: var(--tag-blue); }
+
+  .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* ── Code blocks ─────────────────────────────── */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 1.3rem 1.5rem;
+    border-radius: var(--r);
+    overflow-x: auto;
+    font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    margin: 1rem 0 1.5rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    tab-size: 2;
+  }
+  code { font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace; font-size: 0.87em; }
+  p code, li code {
+    background: #eef0f8;
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    color: #c2185b;
+  }
+
+  /* syntax coloring */
+  .cm  { color: #6b7fa8; font-style: italic; }  /* comment */
+  .kw  { color: #c792ea; }  /* keyword */
+  .fn  { color: #82aaff; }  /* function */
+  .st  { color: #c3e88d; }  /* string */
+  .nm  { color: #f78c6c; }  /* number */
+  .pp  { color: #ffcb6b; }  /* preprocessor */
+  .ty  { color: #ffcb6b; }  /* type */
+
+  /* ── Callout boxes ───────────────────────────── */
+  .callout {
+    border-left: 4px solid;
+    border-radius: 0 var(--r) var(--r) 0;
+    padding: 1rem 1.2rem;
+    margin: 1.2rem 0;
+    font-size: 0.92rem;
+  }
+  .callout-warn  { border-color: var(--warn);   background: var(--tag-red);   }
+  .callout-info  { border-color: var(--accent);  background: var(--tag-blue);  }
+  .callout-tip   { border-color: var(--accent2); background: var(--tag-green); }
+  .callout-amber { border-color: #d97706;        background: var(--tag-amber); }
+
+  .callout strong { display: block; margin-bottom: 0.3rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* ── Pin badges ──────────────────────────────── */
+  .pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: var(--ink);
+    color: white;
+    border-radius: 100px;
+    padding: 0.15rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-family: monospace;
+    margin: 0 0.15rem;
+  }
+
+  /* ── Divider ─────────────────────────────────── */
+  .phase-divider {
+    border: none;
+    border-top: 3px solid var(--rule);
+    margin: 0;
+  }
+
+  /* ── Print ───────────────────────────────────── */
+  @media print {
+    .toc-sidebar { display: none; }
+    .main { margin-left: 0; }
+    .phase-header { position: static; }
+    pre { white-space: pre-wrap; }
+    .cover { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ COVER -->
+<div class="cover">
+  <div class="badge">German Tech RD1 Certification Project — Sri Lanka</div>
+  <h1>Smart Water Tank Level Monitor<br>with Auto Pump Shutoff</h1>
+  <p>A complete, end-to-end technical manual for absolute beginners. Zero background required.</p>
+  <div class="cover-meta">
+    <span>📡 NodeMCU ESP32 Type-C</span>
+    <span>📏 HC-SR04 Ultrasonic</span>
+    <span>🖥 128×32 OLED</span>
+    <span>⚡ 5V 2-Channel Relay</span>
+    <span>🔔 Active Buzzer</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ TOC -->
+<nav class="toc-sidebar" aria-label="Table of Contents">
+  <h2>Contents</h2>
+  <div class="toc-phase">Phase 1 — Software</div>
+  <a class="toc-sub" href="#p1s1">Arduino IDE Install</a>
+  <a class="toc-sub" href="#p1s2">Library Management</a>
+
+  <div class="toc-phase">Phase 2 — Firmware</div>
+  <a class="toc-sub" href="#p2s1">Pin Assignments</a>
+  <a class="toc-sub" href="#p2s2">Complete Source Code</a>
+
+  <div class="toc-phase">Phase 3 — Wiring</div>
+  <a class="toc-sub" href="#p3s1">Breadboard Guide</a>
+  <a class="toc-sub" href="#p3s2">ESP32 Placement</a>
+  <a class="toc-sub" href="#p3s3">Wire Directory</a>
+  <a class="toc-sub" href="#p3s4">Voltage Divider</a>
+  <a class="toc-sub" href="#p3s5">Power Routing</a>
+
+  <div class="toc-phase">Phase 4 — Enclosure</div>
+  <a class="toc-sub" href="#p4s1">Cutting Blueprint</a>
+  <a class="toc-sub" href="#p4s2">Terminals & Heat Shrink</a>
+
+  <div class="toc-phase">Phase 5 — Testing</div>
+  <a class="toc-sub" href="#p5s1">Startup Sequence</a>
+  <a class="toc-sub" href="#p5s2">Fault Diagnostics</a>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════ MAIN -->
+<div class="main">
+
+<!-- ══════════════════════════════ PHASE 1 -->
+<div class="phase-header" id="phase1">
+  <div class="phase-eyebrow">Phase 1</div>
+  <h2>Complete Software Architecture &amp; Installation</h2>
+</div>
+<div class="section-body">
+
+  <h3 id="p1s1">Step-by-Step Dev Environment Build</h3>
+
+  <h4>Part A — Download the Arduino IDE</h4>
+  <ol class="steps">
+    <li><div class="step-content">Open your web browser and go to: <strong>https://www.arduino.cc/en/software</strong></div></li>
+    <li><div class="step-content">Look for the section titled <em>"Download the Arduino IDE"</em>. You will see a list of installers for different operating systems. Click the one that matches your computer — for example, <strong>"Windows Win 10 and newer, 64 bits"</strong> or <strong>"macOS Apple Silicon"</strong>.</div></li>
+    <li><div class="step-content">A donation page may appear. Click <strong>"Just Download"</strong> at the bottom — you do not have to donate to proceed.</div></li>
+    <li><div class="step-content">The installer file (e.g., <code>arduino-ide_2.x.x_Windows_64bit.exe</code>) will download into your Downloads folder. Wait for it to finish completely.</div></li>
+  </ol>
+
+  <h4>Part B — Install the Arduino IDE</h4>
+  <ol class="steps">
+    <li><div class="step-content">Go to your <strong>Downloads</strong> folder and double-click the installer file you just downloaded.</div></li>
+    <li><div class="step-content">A Windows security warning may appear. Click <strong>"Yes"</strong> to allow the installer to run.</div></li>
+    <li><div class="step-content">Click <strong>"I Agree"</strong> on the license agreement screen.</div></li>
+    <li><div class="step-content">Leave all default installation options as they are. Simply click <strong>"Next"</strong> and then <strong>"Install"</strong>.</div></li>
+    <li><div class="step-content">Wait for the progress bar to complete, then click <strong>"Finish"</strong>. The Arduino IDE will now open automatically.</div></li>
+  </ol>
+
+  <div class="callout callout-info">
+    <strong>ℹ️ What is the Arduino IDE?</strong>
+    Think of it as a word processor, but instead of writing letters, you write instructions ("code") for your ESP32 microcontroller. The IDE compiles (translates) your code into machine language the ESP32 understands, then sends it via USB.
+  </div>
+
+  <h4>Part C — Add ESP32 Support via the Board Manager URL</h4>
+  <p>Out of the box, the Arduino IDE only knows how to program basic Arduino boards. We must teach it about the ESP32 chip.</p>
+
+  <ol class="steps">
+    <li><div class="step-content">In the Arduino IDE, look at the top menu bar. Click <strong>File</strong> (Windows/Linux) or <strong>Arduino IDE</strong> (macOS).</div></li>
+    <li><div class="step-content">From the dropdown menu, click <strong>Preferences</strong>. A large settings window will open.</div></li>
+    <li><div class="step-content">Look near the bottom of the Preferences window for a text field labelled <strong>"Additional boards manager URLs:"</strong></div></li>
+    <li><div class="step-content">Click inside that text field and paste the following URL exactly as shown (copy it carefully):
+      <pre>https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json</pre>
+    </div></li>
+    <li><div class="step-content">Click <strong>OK</strong> to close the Preferences window and save your changes.</div></li>
+  </ol>
+
+  <h4>Part D — Install the ESP32 Platform Core</h4>
+  <ol class="steps">
+    <li><div class="step-content">In the left sidebar of the Arduino IDE, look for an icon that looks like a small circuit board. Click it. This is the <strong>Boards Manager</strong> panel.</div></li>
+    <li><div class="step-content">In the search box at the top of the Boards Manager panel, type: <strong>esp32</strong></div></li>
+    <li><div class="step-content">You will see a result titled <strong>"esp32 by Espressif Systems"</strong>. Click on it.</div></li>
+    <li><div class="step-content">Click the <strong>INSTALL</strong> button. A progress bar will appear at the bottom of the IDE. This download may take 2–5 minutes depending on your internet speed. Wait for it to finish completely.</div></li>
+    <li><div class="step-content">When done, the button will change to say <strong>"REMOVE"</strong>, confirming successful installation.</div></li>
+  </ol>
+
+  <h4>Part E — Select the Correct Board Variant</h4>
+  <ol class="steps">
+    <li><div class="step-content">In the Arduino IDE, click the <strong>Tools</strong> menu in the top menu bar.</div></li>
+    <li><div class="step-content">Hover over <strong>Board:</strong>. A submenu slides out. Hover over <strong>"ESP32 Arduino"</strong>.</div></li>
+    <li><div class="step-content">In the list that appears, scroll down and click <strong>"ESP32 Dev Module"</strong>. This is the correct generic profile for your 30-pin NodeMCU ESP32 Type-C board.</div></li>
+    <li><div class="step-content">Now connect your ESP32 to your computer using the <strong>Celebrat USB-A to Type-C cable</strong>. Plug the Type-C end into the ESP32's port on the board, and the USB-A end into your computer.</div></li>
+    <li><div class="step-content">Back in the Arduino IDE, click <strong>Tools → Port</strong>. You should see a new port appear, such as <code>COM3</code>, <code>COM5</code>, or <code>/dev/ttyUSB0</code> (on Linux/Mac). Click on that port to select it.</div></li>
+  </ol>
+
+  <div class="callout callout-warn">
+    <strong>⚠️ If No COM Port Appears</strong>
+    Your computer may be missing the USB-to-Serial driver. Download and install the <strong>CH340 driver</strong> from: <code>https://www.wch-ic.com/downloads/CH341SER_EXE.html</code> — then unplug and re-plug the ESP32. Many ESP32 boards use this chip for USB communication.
+  </div>
+
+  <!-- ─── Library Management ─────────────────────── -->
+  <h3 id="p1s2">Total Library Management</h3>
+
+  <p>Your 0.91-inch OLED display requires two specific software libraries — think of libraries as pre-written helper code that saves you from writing thousands of lines yourself. You need:</p>
+  <ul>
+    <li><strong>Adafruit SSD1306</strong> — the driver that talks to the OLED display chip.</li>
+    <li><strong>Adafruit GFX Library</strong> — the graphics engine that draws text and shapes on screen.</li>
+  </ul>
+
+  <ol class="steps">
+    <li><div class="step-content">In the Arduino IDE left sidebar, click the icon that looks like books stacked horizontally. This opens the <strong>Library Manager</strong> panel.</div></li>
+    <li><div class="step-content">In the search box, type: <strong>Adafruit SSD1306</strong></div></li>
+    <li><div class="step-content">Find the result labelled <strong>"Adafruit SSD1306 by Adafruit"</strong>. Click <strong>INSTALL</strong>.</div></li>
+    <li><div class="step-content">A dialogue box will appear asking: <em>"Would you like to install all missing dependencies?"</em> Click <strong>"Install all"</strong>. This automatically installs the required <strong>Adafruit GFX Library</strong> and <strong>Adafruit BusIO</strong> at the same time.</div></li>
+    <li><div class="step-content">Wait for all progress bars to finish. You now have all the OLED display tools installed.</div></li>
+  </ol>
+
+  <div class="callout callout-tip">
+    <strong>✅ No Libraries Needed for HC-SR04</strong>
+    The HC-SR04 ultrasonic sensor will be driven with raw <code>pulseIn()</code> timing — a built-in Arduino function. No external library is needed, keeping the code simple and fully transparent.
+  </div>
+
+</div><!-- /section-body -->
+
+<hr class="phase-divider">
+
+<!-- ══════════════════════════════ PHASE 2 -->
+<div class="phase-header" id="phase2">
+  <div class="phase-eyebrow">Phase 2</div>
+  <h2>Production-Grade Arduino Firmware</h2>
+</div>
+<div class="section-body">
+
+  <h3 id="p2s1">Pin Assignment Summary</h3>
+  <table class="wire-table">
+    <thead><tr><th>Component</th><th>Signal</th><th>ESP32 GPIO</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>HC-SR04</td><td>TRIG</td><td><span class="pin">GPIO 5</span></td><td>Output — sends ultrasonic pulse</td></tr>
+      <tr><td>HC-SR04</td><td>ECHO</td><td><span class="pin">GPIO 18</span></td><td>Input — receives echo (via voltage divider)</td></tr>
+      <tr><td>OLED SSD1306</td><td>SDA</td><td><span class="pin">GPIO 21</span></td><td>I²C Data</td></tr>
+      <tr><td>OLED SSD1306</td><td>SCL</td><td><span class="pin">GPIO 22</span></td><td>I²C Clock</td></tr>
+      <tr><td>Relay Module (CH1)</td><td>IN1</td><td><span class="pin">GPIO 26</span></td><td>Active LOW input — HIGH = pump OFF</td></tr>
+      <tr><td>Active Buzzer (+)</td><td>Positive</td><td><span class="pin">GPIO 27</span></td><td>Output — HIGH activates buzzer</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout-amber">
+    <strong>⚠️ Relay Active-LOW Logic Explained</strong>
+    The Songle 2-channel relay module has an "active LOW" input. This means: when you write <code>LOW</code> (0V) to the IN1 pin, the relay CLOSES (pump circuit ON). When you write <code>HIGH</code> (3.3V), the relay OPENS (pump circuit OFF). The firmware below accounts for this precisely — it is NOT inverted by accident.
+  </div>
+
+  <h3 id="p2s2">Complete Firmware Source Code</h3>
+
+<pre><span class="cm">// ════════════════════════════════════════════════════════════════════════
+//  SMART WATER TANK LEVEL MONITOR WITH AUTO PUMP SHUTOFF
+//  Platform : NodeMCU ESP32 Type-C (30-pin, "ESP32 Dev Module" in Arduino IDE)
+//  Author   : RD1 Certification Build — Germany Tech Standard
+//  Version  : 1.0.0 — Production Release
+// ════════════════════════════════════════════════════════════════════════</span>
+
+<span class="cm">// ─── LIBRARY INCLUDES ────────────────────────────────────────────────────
+// We include external libraries here. They must be installed in the
+// Arduino Library Manager BEFORE compiling (see Phase 1).</span>
+
+<span class="pp">#include &lt;Wire.h&gt;</span>
+<span class="cm">// Wire.h is the Arduino I²C communication library.
+// It allows the ESP32 to talk to the OLED display over the SDA/SCL bus.
+// This library is built into the Arduino/ESP32 install — no separate download needed.</span>
+
+<span class="pp">#include &lt;Adafruit_GFX.h&gt;</span>
+<span class="cm">// Adafruit_GFX.h provides the core drawing engine.
+// It gives us commands like: drawText(), drawRect(), fillRect(), etc.
+// Install via Arduino Library Manager: search "Adafruit GFX Library".</span>
+
+<span class="pp">#include &lt;Adafruit_SSD1306.h&gt;</span>
+<span class="cm">// Adafruit_SSD1306.h is the specific driver for our SSD1306 OLED chip.
+// It knows how to translate GFX drawing commands into OLED pixel data.
+// Install via Arduino Library Manager: search "Adafruit SSD1306".</span>
+
+
+<span class="cm">// ─── DISPLAY CONFIGURATION ───────────────────────────────────────────────
+// These constants tell the Adafruit library the exact pixel dimensions
+// of our specific 0.91-inch OLED display (128 wide × 32 tall).</span>
+
+<span class="pp">#define</span> <span class="ty">SCREEN_WIDTH</span>  <span class="nm">128</span>   <span class="cm">// Our OLED is 128 pixels wide (horizontal resolution)</span>
+<span class="pp">#define</span> <span class="ty">SCREEN_HEIGHT</span> <span class="nm">32</span>    <span class="cm">// Our OLED is 32 pixels tall (vertical resolution) — NOT 64!</span>
+<span class="pp">#define</span> <span class="ty">OLED_RESET</span>    <span class="nm">-1</span>    <span class="cm">// -1 means "no separate RESET pin" — we share the ESP32 reset line</span>
+<span class="pp">#define</span> <span class="ty">SCREEN_ADDRESS</span> <span class="nm">0x3C</span> <span class="cm">// The I²C address of our OLED. Most 128×32 OLEDs use 0x3C.
+                              // If the display stays blank, try 0x3D (see Phase 5 troubleshooting).</span>
+
+<span class="cm">// Create an "oled" object of type Adafruit_SSD1306 using our defined constants.
+// This object is what we call to draw anything on the screen.</span>
+<span class="ty">Adafruit_SSD1306</span> <span class="fn">oled</span>(<span class="ty">SCREEN_WIDTH</span>, <span class="ty">SCREEN_HEIGHT</span>, &amp;Wire, <span class="ty">OLED_RESET</span>);
+
+
+<span class="cm">// ─── HARDWARE PIN DEFINITIONS ────────────────────────────────────────────
+// These constants give human-readable names to the GPIO numbers.
+// Changing these values here automatically updates every reference in the code.</span>
+
+<span class="kw">const int</span> PIN_TRIG  = <span class="nm">5</span>;   <span class="cm">// HC-SR04 TRIG — we send a short pulse OUT on this pin to fire a sonar burst</span>
+<span class="kw">const int</span> PIN_ECHO  = <span class="nm">18</span>;  <span class="cm">// HC-SR04 ECHO — we READ the returning pulse duration on this pin (via voltage divider)</span>
+<span class="kw">const int</span> PIN_RELAY = <span class="nm">26</span>;  <span class="cm">// Relay IN1 — we OUTPUT a signal here to control the water pump relay switch</span>
+<span class="kw">const int</span> PIN_BUZZ  = <span class="nm">27</span>;  <span class="cm">// Active Buzzer positive pin — we OUTPUT HIGH to make it beep</span>
+
+
+<span class="cm">// ─── TANK CONFIGURATION ──────────────────────────────────────────────────
+// This is the most important calibration value. It tells the code how deep
+// the physical water tank is. Adjust this to match YOUR actual tank.</span>
+
+<span class="kw">const float</span> TANK_DEPTH_CM = <span class="nm">100.0</span>;
+<span class="cm">// MEANING: If the sensor is mounted at the very top of the tank, and the tank
+// holds water up to 100 cm below the sensor when completely full, set this to 100.
+//
+// HOW TO MEASURE YOUR TANK:
+//   - Place the HC-SR04 sensor at the top of the empty tank, facing straight down.
+//   - Measure the distance in centimeters from the sensor face to the bottom of the tank.
+//   - Enter that number here.
+//
+// EXAMPLE: Your tank is 80 cm deep → change 100.0 to 80.0</span>
+
+<span class="kw">const float</span> SENSOR_OFFSET_CM = <span class="nm">2.0</span>;
+<span class="cm">// The HC-SR04 cannot measure distances closer than ~2cm to its face.
+// This offset accounts for the physical gap between the sensor mounting position
+// and the point from which reliable readings start. Adjust if needed.</span>
+
+
+<span class="cm">// ─── SYSTEM THRESHOLD CONSTANTS ──────────────────────────────────────────
+// These define when the system takes automatic action. All in percentage (%).</span>
+
+<span class="kw">const int</span> LEVEL_PUMP_OFF  = <span class="nm">90</span>;  <span class="cm">// If water level reaches or exceeds 90%, turn the pump OFF (tank is nearly full)</span>
+<span class="kw">const int</span> LEVEL_LOW_ALARM = <span class="nm">15</span>;  <span class="cm">// If water level drops to 15% or below, sound the LOW WATER alarm buzzer</span>
+
+
+<span class="cm">// ─── TIMING & STATE VARIABLES ────────────────────────────────────────────
+// Non-blocking timing uses millis() — the number of milliseconds since power-on.
+// Instead of using delay() (which freezes the program), we track time manually.</span>
+
+<span class="kw">unsigned long</span> lastSensorRead   = <span class="nm">0</span>;     <span class="cm">// Stores the timestamp of the last sensor measurement</span>
+<span class="kw">unsigned long</span> lastDisplayUpdate = <span class="nm">0</span>;    <span class="cm">// Stores the timestamp of the last display refresh</span>
+<span class="kw">unsigned long</span> lastBuzzToggle    = <span class="nm">0</span>;    <span class="cm">// Stores the timestamp of the last buzzer toggle (for pulsing beep)</span>
+
+<span class="kw">const unsigned long</span> SENSOR_INTERVAL  = <span class="nm">500</span>;   <span class="cm">// Read sensor every 500 milliseconds (twice per second)</span>
+<span class="kw">const unsigned long</span> DISPLAY_INTERVAL = <span class="nm">500</span>;   <span class="cm">// Refresh the OLED display every 500 milliseconds</span>
+<span class="kw">const unsigned long</span> BUZZ_INTERVAL    = <span class="nm">400</span>;   <span class="cm">// Buzzer toggles ON/OFF every 400ms = creates a pulsing beep pattern</span>
+
+<span class="kw">bool</span> buzzState = <span class="kw">false</span>;   <span class="cm">// Tracks whether the buzzer is currently ON (true) or OFF (false)</span>
+
+<span class="kw">float</span> waterLevelPercent = <span class="nm">0.0</span>;   <span class="cm">// The calculated water level from 0.0% (empty) to 100.0% (full)</span>
+<span class="kw">bool</span>  pumpIsOn          = <span class="kw">false</span>; <span class="cm">// Tracks the current pump state for displaying on the OLED</span>
+
+
+<span class="cm">// ═══════════════════════════════════════════════════════════════════════════
+//  SETUP FUNCTION
+//  Runs exactly ONCE when the ESP32 is powered on or reset.
+//  Use it to configure hardware and initialise systems.
+// ═══════════════════════════════════════════════════════════════════════════</span>
+<span class="kw">void</span> <span class="fn">setup</span>() {
+
+  <span class="cm">// ── Serial Monitor ──────────────────────────────────────────────────────
+  // Start serial communication at 115200 baud so we can print debug info
+  // to the Arduino IDE's Serial Monitor window (Tools → Serial Monitor).
+  // This is your "window" into the ESP32 during development.</span>
+  Serial.<span class="fn">begin</span>(<span class="nm">115200</span>);
+  Serial.<span class="fn">println</span>(<span class="st">"=== Smart Water Tank Monitor Booting ==="</span>);
+
+  <span class="cm">// ── Pin Mode Configuration ───────────────────────────────────────────────
+  // Before using a GPIO pin, we must declare its direction.
+  // OUTPUT = the ESP32 controls voltage on this pin (to drive a component).
+  // INPUT  = the ESP32 reads voltage on this pin (from a component sending data).</span>
+
+  <span class="fn">pinMode</span>(PIN_TRIG,  OUTPUT);   <span class="cm">// TRIG pin is an output — we send pulses out from it</span>
+  <span class="fn">pinMode</span>(PIN_ECHO,  INPUT);    <span class="cm">// ECHO pin is an input — we receive the returning echo duration</span>
+  <span class="fn">pinMode</span>(PIN_RELAY, OUTPUT);   <span class="cm">// Relay IN1 pin is an output — we drive it to switch the relay</span>
+  <span class="fn">pinMode</span>(PIN_BUZZ,  OUTPUT);   <span class="cm">// Buzzer pin is an output — we drive it HIGH to activate sound</span>
+
+  <span class="cm">// ── Safe Initial States ─────────────────────────────────────────────────
+  // Set everything to a known safe state BEFORE the main loop begins.
+  // This prevents any brief random voltage spike from accidentally toggling the pump.</span>
+
+  <span class="fn">digitalWrite</span>(PIN_TRIG,  LOW);   <span class="cm">// Keep TRIG pin LOW (idle) at startup — not sending any pulse yet</span>
+  <span class="fn">digitalWrite</span>(PIN_BUZZ,  LOW);   <span class="cm">// Keep buzzer silent at startup</span>
+
+  <span class="cm">// The Songle relay is ACTIVE LOW: writing HIGH to IN1 opens the relay = pump OFF.
+  // We start with the pump safely OFF (relay open) to prevent accidental pump run.</span>
+  <span class="fn">digitalWrite</span>(PIN_RELAY, HIGH);  <span class="cm">// Relay IN1 HIGH = relay coil de-energized = pump circuit OPEN = pump OFF</span>
+  pumpIsOn = <span class="kw">false</span>;              <span class="cm">// Update our tracking variable to reflect this starting state</span>
+
+  <span class="cm">// ── I²C Bus Initialisation ──────────────────────────────────────────────
+  // Wire.begin() starts the I²C bus. We explicitly tell it which ESP32 GPIO
+  // pins to use for SDA (data) and SCL (clock) — matching our circuit wiring.</span>
+  Wire.<span class="fn">begin</span>(<span class="nm">21</span>, <span class="nm">22</span>);   <span class="cm">// SDA on GPIO 21, SCL on GPIO 22 — must match your physical wiring</span>
+
+  <span class="cm">// ── OLED Display Initialisation ─────────────────────────────────────────
+  // oled.begin() attempts to connect to the SSD1306 chip over I²C.
+  // If it cannot find the chip at address 0x3C, we print an error message
+  // and freeze the program (loop forever) so you know something is wrong.</span>
+  <span class="kw">if</span> (!oled.<span class="fn">begin</span>(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
+    <span class="cm">// If begin() returns false, the OLED was not found at that I²C address.</span>
+    Serial.<span class="fn">println</span>(<span class="st">"ERROR: OLED SSD1306 not found! Check wiring and I2C address."</span>);
+    <span class="kw">while</span> (<span class="kw">true</span>);   <span class="cm">// Freeze here forever — don't continue running with no display</span>
+  }
+
+  <span class="cm">// Clear the Adafruit logo that the library draws by default on startup.
+  // clearDisplay() erases the internal buffer. display() sends that cleared
+  // buffer to the physical screen to make the clearing take effect visually.</span>
+  oled.<span class="fn">clearDisplay</span>();
+  oled.<span class="fn">display</span>();
+
+  <span class="cm">// ── Boot Splash Screen ──────────────────────────────────────────────────
+  // Show a brief startup message on the OLED so the user sees the system wake up.</span>
+  oled.<span class="fn">setTextSize</span>(<span class="nm">1</span>);            <span class="cm">// Size 1 = smallest text (6×8 pixels per character)</span>
+  oled.<span class="fn">setTextColor</span>(SSD1306_WHITE); <span class="cm">// On an OLED, WHITE means "pixel ON" (glowing)</span>
+  oled.<span class="fn">setCursor</span>(<span class="nm">10</span>, <span class="nm">5</span>);          <span class="cm">// Position cursor: 10 pixels from left, 5 pixels from top</span>
+  oled.<span class="fn">println</span>(<span class="st">"WATER MONITOR"</span>);    <span class="cm">// Print first line of splash text</span>
+  oled.<span class="fn">setCursor</span>(<span class="nm">20</span>, <span class="nm">18</span>);         <span class="cm">// Move cursor down to second row</span>
+  oled.<span class="fn">println</span>(<span class="st">"Initialising..."</span>);  <span class="cm">// Print second line of splash text</span>
+  oled.<span class="fn">display</span>();                   <span class="cm">// Push the buffer contents to the physical display pixels</span>
+  <span class="fn">delay</span>(<span class="nm">1500</span>);                     <span class="cm">// Hold the splash screen visible for 1.5 seconds</span>
+
+  Serial.<span class="fn">println</span>(<span class="st">"System ready. Entering main loop."</span>);
+}
+
+
+<span class="cm">// ═══════════════════════════════════════════════════════════════════════════
+//  HELPER FUNCTION: measureDistanceCm()
+//  Fires the HC-SR04 ultrasonic sensor and returns the measured distance
+//  from the sensor face to the nearest surface (in centimeters).
+//
+//  HOW ULTRASONIC RANGING WORKS:
+//  1. We send a 10-microsecond HIGH pulse on the TRIG pin.
+//  2. The HC-SR04 internally fires 8 ultrasonic bursts at 40kHz.
+//  3. Sound travels to the water surface and bounces back.
+//  4. The HC-SR04 raises the ECHO pin HIGH for exactly as long as the
+//     round-trip travel took (in microseconds).
+//  5. We measure that HIGH duration with pulseIn().
+//  6. We convert duration to distance using the speed of sound formula:
+//     Distance (cm) = Duration (µs) / 58.0
+//     (Because sound travels 343m/s = 0.0343cm/µs, and the signal
+//      travels to the surface AND back, so we divide by 2:
+//      distance = (duration × 0.0343) / 2 = duration / 58.2)
+// ═══════════════════════════════════════════════════════════════════════════</span>
+<span class="kw">float</span> <span class="fn">measureDistanceCm</span>() {
+
+  <span class="cm">// Step 1: Ensure TRIG pin starts from a clean LOW state (prevents ghost pulses)</span>
+  <span class="fn">digitalWrite</span>(PIN_TRIG, LOW);
+  <span class="fn">delayMicroseconds</span>(<span class="nm">4</span>);   <span class="cm">// Wait 4 microseconds for the pin to fully settle to LOW</span>
+
+  <span class="cm">// Step 2: Send a 10-microsecond HIGH pulse on TRIG to trigger the sensor</span>
+  <span class="fn">digitalWrite</span>(PIN_TRIG, HIGH);   <span class="cm">// Raise the TRIG pin to 3.3V (HIGH)</span>
+  <span class="fn">delayMicroseconds</span>(<span class="nm">10</span>);          <span class="cm">// Hold HIGH for exactly 10 microseconds — the HC-SR04 requires at least 10µs</span>
+  <span class="fn">digitalWrite</span>(PIN_TRIG, LOW);    <span class="cm">// Bring TRIG back to LOW — the 10µs pulse is now complete</span>
+
+  <span class="cm">// Step 3: Measure how long the ECHO pin stays HIGH (the round-trip echo time)
+  // pulseIn() waits for the ECHO pin to go HIGH, then measures how long it stays HIGH.
+  // The 30000 µs timeout (~30ms) prevents the code from freezing if no echo returns.
+  // At 30ms timeout, maximum measurable distance is roughly 500cm (far beyond tank needs).</span>
+  <span class="kw">long</span> duration = <span class="fn">pulseIn</span>(PIN_ECHO, HIGH, <span class="nm">30000</span>);
+
+  <span class="cm">// Step 4: If pulseIn returned 0, it means the echo timed out (nothing detected)
+  // Return -1 as an error flag so the calling code can handle this gracefully.</span>
+  <span class="kw">if</span> (duration == <span class="nm">0</span>) {
+    <span class="kw">return</span> <span class="nm">-1</span>;   <span class="cm">// -1 = sensor error / out-of-range / no echo received</span>
+  }
+
+  <span class="cm">// Step 5: Convert the round-trip time (microseconds) to one-way distance (cm)
+  // The factor 58.0 is derived from: (speed of sound 343 m/s × 2) = 58.2 µs/cm</span>
+  <span class="kw">float</span> distanceCm = (<span class="kw">float</span>)duration / <span class="nm">58.0</span>;
+
+  <span class="kw">return</span> distanceCm;   <span class="cm">// Return the calculated distance in centimeters</span>
+}
+
+
+<span class="cm">// ═══════════════════════════════════════════════════════════════════════════
+//  HELPER FUNCTION: calculateWaterLevel(distanceCm)
+//  Converts a raw distance reading into a water level percentage (0–100%).
+//
+//  LOGIC:
+//  The sensor is mounted at the TOP of the tank, pointing DOWN at the water.
+//  When the tank is FULL, water surface is close → small distance reading.
+//  When the tank is EMPTY, the sensor "sees" the tank bottom → large distance.
+//
+//  water depth in tank = TANK_DEPTH - distance measured
+//  level % = (water depth / TANK_DEPTH) × 100
+// ═══════════════════════════════════════════════════════════════════════════</span>
+<span class="kw">float</span> <span class="fn">calculateWaterLevel</span>(<span class="kw">float</span> distanceCm) {
+
+  <span class="cm">// Guard: if the sensor returned an error, report 0% (treat as unknown/empty)</span>
+  <span class="kw">if</span> (distanceCm &lt; <span class="nm">0</span>) <span class="kw">return</span> <span class="nm">0.0</span>;
+
+  <span class="cm">// Subtract the physical offset (the dead zone near the sensor face)
+  // The effective distance to water = raw reading minus the blind-spot offset.</span>
+  <span class="kw">float</span> effectiveDistance = distanceCm - SENSOR_OFFSET_CM;
+
+  <span class="cm">// Guard: if the sensor is closer than the offset, water is at the very top → 100%</span>
+  <span class="kw">if</span> (effectiveDistance &lt;= <span class="nm">0</span>) <span class="kw">return</span> <span class="nm">100.0</span>;
+
+  <span class="cm">// Calculate how much water depth is present:
+  // waterDepth = how far down from the sensor to the water surface
+  // level = remaining tank capacity BELOW the water surface</span>
+  <span class="kw">float</span> waterDepthFromBottom = TANK_DEPTH_CM - effectiveDistance;
+
+  <span class="cm">// Convert to a percentage of the total tank capacity</span>
+  <span class="kw">float</span> levelPercent = (waterDepthFromBottom / TANK_DEPTH_CM) * <span class="nm">100.0</span>;
+
+  <span class="cm">// Clamp the result to the valid range 0.0% to 100.0%
+  // The constrain() function prevents impossible values if sensor misbehaves.</span>
+  levelPercent = <span class="fn">constrain</span>(levelPercent, <span class="nm">0.0</span>, <span class="nm">100.0</span>);
+
+  <span class="kw">return</span> levelPercent;   <span class="cm">// Return the final water level percentage</span>
+}
+
+
+<span class="cm">// ═══════════════════════════════════════════════════════════════════════════
+//  HELPER FUNCTION: updateDisplay(levelPercent, pumpOn, alertState)
+//  Draws a clean 3-line UI on the 128×32 OLED display.
+//
+//  DISPLAY LAYOUT (128px wide × 32px tall):
+//  Row 1 (y=0):  "LVL: 67%"
+//  Row 2 (y=11): "PUMP: ON"
+//  Row 3 (y=22): "STATUS: OK"
+// ═══════════════════════════════════════════════════════════════════════════</span>
+<span class="kw">void</span> <span class="fn">updateDisplay</span>(<span class="kw">float</span> levelPercent, <span class="kw">bool</span> pumpOn, String alertState) {
+
+  <span class="cm">// Clear the entire OLED display buffer first — erases all previous content.
+  // This prevents "ghost" pixels from old text appearing behind new text.</span>
+  oled.<span class="fn">clearDisplay</span>();
+
+  <span class="cm">// Set text size to 1 (smallest: 6×8 pixels per character).
+  // At size 1, a 128px-wide screen holds ~21 characters per row.</span>
+  oled.<span class="fn">setTextSize</span>(<span class="nm">1</span>);
+
+  <span class="cm">// Set text colour to WHITE (pixels on = glowing white on a black OLED background).</span>
+  oled.<span class="fn">setTextColor</span>(SSD1306_WHITE);
+
+  <span class="cm">// ── Row 1: Water Level Percentage ─────────────────────────────────────
+  // setCursor(x, y) moves the text start position.
+  // x=0 means start at the leftmost pixel column.
+  // y=0 means start at the topmost pixel row.</span>
+  oled.<span class="fn">setCursor</span>(<span class="nm">0</span>, <span class="nm">0</span>);
+  oled.<span class="fn">print</span>(<span class="st">"LVL: "</span>);               <span class="cm">// Print the label "LVL: "</span>
+  oled.<span class="fn">print</span>((<span class="kw">int</span>)levelPercent);      <span class="cm">// Print the level number (cast to int to hide decimal)</span>
+  oled.<span class="fn">println</span>(<span class="st">"%"</span>);                 <span class="cm">// Print the % symbol and move to next line</span>
+
+  <span class="cm">// ── Row 2: Pump Status ─────────────────────────────────────────────────
+  // y=11 gives exactly 11-pixel vertical spacing for clean non-overlapping rows
+  // on the 32-pixel-tall 0.91" display.</span>
+  oled.<span class="fn">setCursor</span>(<span class="nm">0</span>, <span class="nm">11</span>);
+  oled.<span class="fn">print</span>(<span class="st">"PUMP: "</span>);               <span class="cm">// Print the label</span>
+  oled.<span class="fn">println</span>(pumpOn ? <span class="st">"ON"</span> : <span class="st">"OFF"</span>); <span class="cm">// Ternary: if pumpOn is true print "ON", else print "OFF"</span>
+
+  <span class="cm">// ── Row 3: System Alert State ──────────────────────────────────────────
+  // Possible alertState values: "OK", "LOW WATER!", "TANK FULL"</span>
+  oled.<span class="fn">setCursor</span>(<span class="nm">0</span>, <span class="nm">22</span>);
+  oled.<span class="fn">print</span>(<span class="st">"ALERT: "</span>);              <span class="cm">// Print the label</span>
+  oled.<span class="fn">println</span>(alertState);           <span class="cm">// Print the current alert state string</span>
+
+  <span class="cm">// Push the complete display buffer to the physical OLED hardware.
+  // Nothing appears on screen until this display() call is made.
+  // Think of it as "printing" your document after composing it.</span>
+  oled.<span class="fn">display</span>();
+}
+
+
+<span class="cm">// ═══════════════════════════════════════════════════════════════════════════
+//  MAIN LOOP FUNCTION
+//  Runs repeatedly, forever, from the moment setup() finishes.
+//  This is the "heartbeat" of the entire system — everything happens here.
+// ═══════════════════════════════════════════════════════════════════════════</span>
+<span class="kw">void</span> <span class="fn">loop</span>() {
+
+  <span class="cm">// Record the current time in milliseconds since boot.
+  // millis() is a built-in function that returns elapsed time.
+  // We use this for non-blocking timing — no delay() in the main loop!</span>
+  <span class="kw">unsigned long</span> now = <span class="fn">millis</span>();
+
+
+  <span class="cm">// ── BLOCK 1: SENSOR READING (every 500ms) ────────────────────────────────
+  // We check if enough time has elapsed since the last sensor reading.
+  // This runs twice per second without blocking anything else.</span>
+  <span class="kw">if</span> (now - lastSensorRead &gt;= SENSOR_INTERVAL) {
+    lastSensorRead = now;   <span class="cm">// Reset the timestamp for the next 500ms count</span>
+
+    <span class="cm">// Call our helper function to fire the HC-SR04 and get distance in cm</span>
+    <span class="kw">float</span> rawDistance = <span class="fn">measureDistanceCm</span>();
+
+    <span class="cm">// Print the raw distance to Serial Monitor for debugging during setup</span>
+    Serial.<span class="fn">print</span>(<span class="st">"Distance: "</span>);
+    Serial.<span class="fn">print</span>(rawDistance);
+    Serial.<span class="fn">print</span>(<span class="st">" cm  |  Level: "</span>);
+
+    <span class="cm">// Convert the distance to a water level percentage using our formula</span>
+    waterLevelPercent = <span class="fn">calculateWaterLevel</span>(rawDistance);
+
+    <span class="cm">// Print the level percentage to Serial Monitor</span>
+    Serial.<span class="fn">print</span>(waterLevelPercent, <span class="nm">1</span>);   <span class="cm">// Print with 1 decimal place for precision</span>
+    Serial.<span class="fn">println</span>(<span class="st">"%"</span>);
+  }
+
+
+  <span class="cm">// ── BLOCK 2: SYSTEM CONTROL LOGIC ────────────────────────────────────────
+  // Decision tree: look at the water level and take appropriate action.
+  // This runs every loop iteration — it's fast enough to be always current.</span>
+
+  String alertState = <span class="st">"OK"</span>;   <span class="cm">// Default alert state — assume everything is fine</span>
+
+  <span class="kw">if</span> (waterLevelPercent &gt;= LEVEL_PUMP_OFF) {
+    <span class="cm">// ── CONDITION: Tank is AT or ABOVE 90% full ─────────────────────────
+    // The tank is nearly full. Turn the pump OFF to prevent overflow.
+    // Songle relay is ACTIVE LOW: writing HIGH to IN1 = relay OPEN = pump OFF.</span>
+    <span class="fn">digitalWrite</span>(PIN_RELAY, HIGH);   <span class="cm">// HIGH = relay de-energized = NO continuity = pump circuit BROKEN = pump OFF</span>
+    pumpIsOn  = <span class="kw">false</span>;               <span class="cm">// Update our pump state tracker</span>
+    alertState = <span class="st">"TANK FULL"</span>;        <span class="cm">// Set the alert message for the display</span>
+    <span class="fn">digitalWrite</span>(PIN_BUZZ, LOW);     <span class="cm">// Tank full is not an emergency — silence the buzzer</span>
+    buzzState = <span class="kw">false</span>;               <span class="cm">// Reset buzzer tracking state</span>
+
+  } <span class="kw">else if</span> (waterLevelPercent &lt;= LEVEL_LOW_ALARM) {
+    <span class="cm">// ── CONDITION: Tank is AT or BELOW 15% ──────────────────────────────
+    // The tank is almost empty. Keep the pump running, AND sound the alarm.
+    // The pump should stay ON (water is being pumped in), but alert the user.</span>
+    <span class="fn">digitalWrite</span>(PIN_RELAY, LOW);    <span class="cm">// LOW = relay ENERGIZED = continuity = pump circuit CLOSED = pump ON</span>
+    pumpIsOn  = <span class="kw">true</span>;                <span class="cm">// Update pump state tracker</span>
+    alertState = <span class="st">"LOW WATER!"</span>;       <span class="cm">// Set alert message for display</span>
+
+    <span class="cm">// Non-blocking pulsing buzzer: toggle ON/OFF every 400ms
+    // This creates a beep-beep-beep pattern without freezing the program.
+    // We check if BUZZ_INTERVAL milliseconds have passed since the last toggle.</span>
+    <span class="kw">if</span> (now - lastBuzzToggle &gt;= BUZZ_INTERVAL) {
+      lastBuzzToggle = now;              <span class="cm">// Reset toggle timer</span>
+      buzzState = !buzzState;            <span class="cm">// Flip the state: if true→false, if false→true</span>
+      <span class="fn">digitalWrite</span>(PIN_BUZZ, buzzState ? HIGH : LOW);   <span class="cm">// Write the new state to the buzzer pin</span>
+    }
+
+  } <span class="kw">else</span> {
+    <span class="cm">// ── CONDITION: Tank level is between 16% and 89% (normal operating range) ──
+    // This is the ideal normal state. Pump runs normally. No alarms.</span>
+    <span class="fn">digitalWrite</span>(PIN_RELAY, LOW);    <span class="cm">// LOW = relay energized = pump ON (supplying water)</span>
+    pumpIsOn  = <span class="kw">true</span>;                <span class="cm">// Update pump state tracker</span>
+    alertState = <span class="st">"OK"</span>;               <span class="cm">// Normal status message for display</span>
+    <span class="fn">digitalWrite</span>(PIN_BUZZ, LOW);     <span class="cm">// Ensure buzzer is completely OFF in normal operation</span>
+    buzzState = <span class="kw">false</span>;               <span class="cm">// Reset buzzer tracking state</span>
+  }
+
+
+  <span class="cm">// ── BLOCK 3: DISPLAY UPDATE (every 500ms) ────────────────────────────────
+  // We refresh the OLED display twice per second.
+  // Updating it every single loop iteration would cause unnecessary flicker.</span>
+  <span class="kw">if</span> (now - lastDisplayUpdate &gt;= DISPLAY_INTERVAL) {
+    lastDisplayUpdate = now;   <span class="cm">// Reset the timestamp for the next 500ms count</span>
+
+    <span class="cm">// Call our display helper function with the current live values</span>
+    <span class="fn">updateDisplay</span>(waterLevelPercent, pumpIsOn, alertState);
+  }
+
+  <span class="cm">// The loop() function returns here, and Arduino immediately calls it again.
+  // This creates a continuously running cycle — the system's heartbeat.</span>
+}
+<span class="cm">// ═══════════════════════════════════════════════════════════════════════════
+//  END OF FIRMWARE
+// ═══════════════════════════════════════════════════════════════════════════</span></pre>
+
+</div><!-- /section-body -->
+
+<hr class="phase-divider">
+
+<!-- ══════════════════════════════ PHASE 3 -->
+<div class="phase-header" id="phase3">
+  <div class="phase-eyebrow">Phase 3</div>
+  <h2>Hands-On Breadboard Wiring &amp; Circuit Protection</h2>
+</div>
+<div class="section-body">
+
+  <h3 id="p3s1">The Breadboard Compass — How MB-102 Works Internally</h3>
+
+  <p>Your MB-102 breadboard has 830 holes. Before you plug in a single wire, you must understand which holes are electrically connected to each other — otherwise your circuit will fail in confusing ways.</p>
+
+  <h4>The Centre Work Area (Component Zone)</h4>
+  <p>The centre area has a wide gap (the "trench") running down the middle from left to right, dividing the board into a top half and a bottom half. On each side of the trench, holes are arranged in columns of 5 (labelled A–E or F–J depending on which half), and rows numbered 1–63 (or similar). <strong>All 5 holes in the same row on the same half-side are internally connected to each other by a metal clip.</strong> So holes A5, B5, C5, D5, and E5 all touch the same metal strip — electrically identical. The trench down the middle breaks the connection: top holes and bottom holes in the same numbered row are NOT connected.</p>
+
+  <h4>The Power Rails (Outer Edge)</h4>
+  <p>Along each long edge of the board, there are two continuous horizontal rails marked with a <strong>red line (+ / positive)</strong> and a <strong>blue or black line (− / GND)</strong>. Each coloured rail runs continuously from one end of the board to the other. Every hole on the red rail is connected to every other red hole. Same for blue/black. These are your "highways" for distributing 5V power and ground across the whole board.</p>
+
+  <div class="callout callout-warn">
+    <strong>⚠️ MB-102 Rail Gap — Critical!</strong>
+    Some MB-102 boards have a tiny physical gap in the middle of each power rail. The rails appear continuous visually, but the metal clip underneath is split in two halves. Always use a jumper wire to bridge both halves of each rail (connect a wire from a hole in the top-half of the red rail to a hole in the bottom-half of the same red rail). Do the same for the GND rail. This ensures full-length power distribution.
+  </div>
+
+  <h3 id="p3s2">ESP32 Placement on the Breadboard</h3>
+
+  <p>Your NodeMCU ESP32 is a 30-pin board with pins on both the left and right sides. Here is the exact placement:</p>
+  <ol class="steps">
+    <li><div class="step-content">Hold the ESP32 horizontally with the USB Type-C port facing you (at the bottom of the board).</div></li>
+    <li><div class="step-content">Position it so the board's left-side pins land in columns <strong>A</strong> of the breadboard rows, and the right-side pins land in columns <strong>E</strong> or <strong>F</strong>. The chip body will straddle the centre trench — this is correct.</div></li>
+    <li><div class="step-content">Press it gently but firmly. The ESP32 should be centred horizontally. Leave at least 3–4 empty rows at the top and bottom of the board for your wires. A good starting row for the first pin (top-left of ESP32) is approximately <strong>Row 3</strong>.</div></li>
+    <li><div class="step-content">With the ESP32 straddling the trench in this way, all left-side pins land in column A (rows 3–17), and all right-side pins land in column J (rows 3–17), approximately. Columns B, C, D on the left half are now free for your jumper wires. Columns G, H, I on the right half are free on the right side.</div></li>
+  </ol>
+
+  <div class="callout callout-info">
+    <strong>ℹ️ ESP32 30-Pin Row Map Reference</strong>
+    The ESP32 Dev Module pinout (starting from the USB end, going upward): Left column from USB end: GND, 3V3, EN, GPIO36, GPIO39, GPIO34, GPIO35, GPIO32, GPIO33, GPIO25, GPIO26, GPIO27, GPIO14, GPIO12, GND. Right column from USB end: GND, 5V (VIN), GPIO22, GPIO1(TX), GPIO3(RX), GPIO21, GND, GPIO19, GPIO18, GPIO5, GPIO17, GPIO16, GPIO4, GPIO0, GPIO2.
+  </div>
+
+  <h3 id="p3s3">The Step-by-Step Pin Connection Directory</h3>
+
+  <p>Every single wire connection is listed below. Read each instruction completely before inserting any wire. <strong>Ensure the ESP32 is NOT connected to power while wiring.</strong></p>
+
+  <h4>Section A — Power Distribution Setup</h4>
+  <table class="wire-table">
+    <thead><tr><th>Wire</th><th>From (Side A)</th><th>To (Side B)</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dot" style="background:#e53935"></span>Red M-M</td><td>DC Barrel red wire → Breadboard <strong>top-left Red (+) rail</strong>, any hole</td><td>—</td><td>Main 5V power feed into board</td></tr>
+      <tr><td><span class="dot" style="background:#333"></span>Black M-M</td><td>DC Barrel black wire → Breadboard <strong>top-left Black (−) rail</strong>, any hole</td><td>—</td><td>Main GND feed into board</td></tr>
+      <tr><td><span class="dot" style="background:#e53935"></span>Red M-M</td><td>Top-left Red (+) rail, any hole</td><td>Bottom-left Red (+) rail, any hole</td><td>Bridge the rail gap — ensures full-length 5V</td></tr>
+      <tr><td><span class="dot" style="background:#333"></span>Black M-M</td><td>Top-left Black (−) rail, any hole</td><td>Bottom-left Black (−) rail, any hole</td><td>Bridge the rail gap — ensures full-length GND</td></tr>
+      <tr><td><span class="dot" style="background:#e53935"></span>Red M-M</td><td>Left Red (+) rail, any hole</td><td>Right Red (+) rail, any hole</td><td>Extend 5V rail to right side of board</td></tr>
+      <tr><td><span class="dot" style="background:#333"></span>Black M-M</td><td>Left Black (−) rail, any hole</td><td>Right Black (−) rail, any hole</td><td>Extend GND rail to right side of board</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Section B — ESP32 Power Input</h4>
+  <table class="wire-table">
+    <thead><tr><th>Wire</th><th>From (Side A)</th><th>To (Side B)</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dot" style="background:#e53935"></span>Red M-M</td><td>Breadboard Red (+) rail</td><td>ESP32 pin labelled <strong>VIN / 5V</strong> (row on breadboard)</td><td>Powers the ESP32 from 5V</td></tr>
+      <tr><td><span class="dot" style="background:#333"></span>Black M-M</td><td>Breadboard Black (−) rail</td><td>ESP32 pin labelled <strong>GND</strong> (any GND pin)</td><td>Completes ESP32 ground reference</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout-warn">
+    <strong>⚠️ Use VIN, Not 3.3V!</strong>
+    The ESP32 has both a 3.3V output pin and a VIN (5V input) pin. We supply 5V into VIN. The onboard regulator converts this to 3.3V for internal logic. Do NOT connect the 5V barrel to the 3.3V output pin — you will destroy the ESP32.
+  </div>
+
+  <h4>Section C — HC-SR04 Ultrasonic Sensor Wiring</h4>
+  <p>The HC-SR04 is a separate module. Place it elsewhere on the breadboard (or connect with M-F wires directly to its 4-pin header). Use M-F jumper wires for the sensor's header pins.</p>
+  <table class="wire-table">
+    <thead><tr><th>Wire</th><th>From HC-SR04 Pin</th><th>To Breadboard / ESP32</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dot" style="background:#e53935"></span>Red M-F</td><td>HC-SR04 <strong>VCC</strong></td><td>Breadboard Red (+) rail (5V)</td><td>Powers the HC-SR04 at 5V</td></tr>
+      <tr><td><span class="dot" style="background:#333"></span>Black M-F</td><td>HC-SR04 <strong>GND</strong></td><td>Breadboard Black (−) rail (GND)</td><td>HC-SR04 ground reference</td></tr>
+      <tr><td><span class="dot" style="background:#1976d2"></span>Blue M-F</td><td>HC-SR04 <strong>TRIG</strong></td><td>ESP32 row for <strong>GPIO 5</strong></td><td>Trigger pulse: ESP32 commands sensor to fire</td></tr>
+      <tr><td><span class="dot" style="background:#fbc02d"></span>Yellow M-F</td><td>HC-SR04 <strong>ECHO</strong></td><td>Top of voltage divider (see Section D)</td><td>5V echo signal — goes through divider before ESP32</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Section D — Voltage Divider (see dedicated section below)</h4>
+  <p>The ECHO pin connection passes through the voltage divider described in detail in the next section. Wire Section D first, then complete the connection from the divider output to ESP32 GPIO 18.</p>
+
+  <h4>Section E — OLED Display (0.91" 128×32)</h4>
+  <p>Your OLED has 4 pins: GND, VCC, SCL, SDA. Use M-F jumper wires if connecting to a standalone module.</p>
+  <table class="wire-table">
+    <thead><tr><th>Wire</th><th>From OLED Pin</th><th>To Breadboard / ESP32</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dot" style="background:#333"></span>Black M-F</td><td>OLED <strong>GND</strong></td><td>Breadboard Black (−) rail</td><td>OLED ground</td></tr>
+      <tr><td><span class="dot" style="background:#e53935"></span>Red M-F</td><td>OLED <strong>VCC</strong></td><td>Breadboard Red (+) rail (3.3V from ESP32 3V3 pin)</td><td>OLED is a 3.3V device — use 3.3V, not 5V! Connect to the ESP32's 3V3 output pin via a rail wire.</td></tr>
+      <tr><td><span class="dot" style="background:#7b1fa2"></span>Purple M-F</td><td>OLED <strong>SCL</strong></td><td>ESP32 row for <strong>GPIO 22</strong></td><td>I²C clock line</td></tr>
+      <tr><td><span class="dot" style="background:#0288d1"></span>Blue M-F</td><td>OLED <strong>SDA</strong></td><td>ESP32 row for <strong>GPIO 21</strong></td><td>I²C data line</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout-warn">
+    <strong>⚠️ OLED Uses 3.3V — Not 5V!</strong>
+    The 0.91" SSD1306 OLED module runs on 3.3V logic. Connect its VCC to the ESP32's <strong>3V3</strong> pin (which outputs a regulated 3.3V), NOT to the 5V breadboard rail. Connecting a 3.3V OLED to 5V will permanently damage it.
+  </div>
+
+  <h4>Section F — 2-Channel Relay Module (Channel 1 Only)</h4>
+  <p>Place the relay module to the side of the main breadboard. Use M-F wires to its screw terminal-adjacent pin header.</p>
+  <table class="wire-table">
+    <thead><tr><th>Wire</th><th>From</th><th>To Relay Pin</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dot" style="background:#e53935"></span>Red M-F</td><td>Breadboard Red (+) rail (5V)</td><td>Relay module <strong>VCC</strong></td><td>Powers the relay coil at 5V</td></tr>
+      <tr><td><span class="dot" style="background:#333"></span>Black M-F</td><td>Breadboard Black (−) rail (GND)</td><td>Relay module <strong>GND</strong></td><td>Relay ground reference</td></tr>
+      <tr><td><span class="dot" style="background:#388e3c"></span>Green M-F</td><td>ESP32 row for <strong>GPIO 26</strong></td><td>Relay module <strong>IN1</strong></td><td>Control signal — ESP32 switches the pump</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Section G — Active Buzzer</h4>
+  <p>The active buzzer is a small cylinder with two metal legs. The longer leg is positive (+). You can plug the legs directly into the breadboard holes.</p>
+  <table class="wire-table">
+    <thead><tr><th>Wire</th><th>From</th><th>To</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Buzzer longer leg (+)</td><td>Any free breadboard row (call it row X)</td><td>—</td><td>Insert positive leg into a free column-row hole</td></tr>
+      <tr><td>Buzzer shorter leg (−)</td><td>An adjacent row (row X+1 or column in same row but different group)</td><td>Connect to Breadboard GND rail via a black wire</td><td>Buzzer ground return</td></tr>
+      <tr><td><span class="dot" style="background:#e65100"></span>Orange M-M</td><td>ESP32 row for <strong>GPIO 27</strong></td><td>Buzzer row X (where the positive leg is)</td><td>Drive signal: HIGH turns buzzer ON</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="p3s4">Critical: Voltage Divider for the HC-SR04 ECHO Pin</h3>
+
+  <h4>Why This Is Necessary</h4>
+  <p>The HC-SR04 runs on 5V and outputs its ECHO signal at 5V logic levels. The ESP32's GPIO pins can only safely accept a maximum of <strong>3.3V</strong>. Connecting 5V directly to a GPIO pin will <strong>permanently damage the ESP32</strong>. A voltage divider uses two resistors to mathematically reduce 5V to a safe 3.3V.</p>
+
+  <h4>The Math Behind Your Resistors</h4>
+  <p>You have a <strong>1kΩ</strong> and a <strong>2kΩ</strong> resistor. A voltage divider formula is:</p>
+  <pre>V_out = V_in × (R2 / (R1 + R2))
+V_out = 5V × (2000 / (1000 + 2000))
+V_out = 5V × (2000 / 3000)
+V_out = 5V × 0.6667
+V_out = 3.33V  ← Safely within ESP32's 3.3V tolerance ✓</pre>
+  <p>R1 = 1kΩ is placed between the 5V ECHO signal and the midpoint. R2 = 2kΩ is placed between the midpoint and GND. The <strong>midpoint (junction)</strong> between the two resistors is where we read our safe 3.3V output.</p>
+
+  <h4>Physical Breadboard Placement — Step by Step</h4>
+  <p>We will use a specific section of the breadboard. Let's call these rows by number. Choose any 4 unused consecutive rows — we'll call them rows 50, 51, 52, 53 as an example.</p>
+
+  <ol class="steps">
+    <li><div class="step-content"><strong>Place the 1kΩ resistor (R1):</strong> Insert one leg into <strong>column C, Row 50</strong>. Insert the other leg into <strong>column C, Row 52</strong>. The resistor body bridges across Rows 50–52 on column C.</div></li>
+    <li><div class="step-content"><strong>Place the 2kΩ resistor (R2):</strong> Insert one leg into <strong>column D, Row 52</strong> (this is the SAME electrical row as where R1's lower leg is — both are in row 52 but different columns, so they ARE connected by the internal clip). Insert the other leg into <strong>column D, Row 54</strong>.</div></li>
+    <li><div class="step-content"><strong>Connect the ECHO signal to the TOP of R1:</strong> Take a jumper wire from the HC-SR04 ECHO pin (the yellow M-F wire you set aside). Plug its free end into <strong>column E, Row 50</strong> (same row as R1's top leg — they are internally connected).</div></li>
+    <li><div class="step-content"><strong>Connect the BOTTOM of R2 to GND:</strong> Take a black jumper wire. Plug one end into <strong>column E, Row 54</strong> (same row as R2's bottom leg). Plug the other end into the Breadboard's Black (−) GND rail.</div></li>
+    <li><div class="step-content"><strong>The midpoint junction is your safe 3.3V output:</strong> Row 52 is where R1's bottom and R2's top meet. Insert a wire into <strong>column B, Row 52</strong> and run it to the ESP32 row for <strong>GPIO 18</strong>. This wire now carries the divided 3.3V echo signal safely into the ESP32.</div></li>
+  </ol>
+
+  <div class="callout callout-tip">
+    <strong>✅ How to Verify It's Correct</strong>
+    Signal flow: HC-SR04 ECHO (5V) → [into R1 top → R1 → R1 bottom / R2 top] → [junction = 3.3V] → ESP32 GPIO 18. The junction (midpoint) is always between the two resistors in series. GND is at the bottom of R2.
+  </div>
+
+  <h3 id="p3s5">Primary DC Power Routing</h3>
+
+  <ol class="steps">
+    <li><div class="step-content">Take the <strong>DC Base Barrel Female connector</strong> (the one with the two bare wire leads). The <strong>red wire</strong> is positive (+5V) and the <strong>black wire</strong> is ground (0V/GND).</div></li>
+    <li><div class="step-content">Strip approximately 8mm of insulation off each wire end using a wire stripper or by carefully scoring with a hobby knife.</div></li>
+    <li><div class="step-content">Insert the bare red wire end into any hole in the breadboard's <strong>Red (+) power rail</strong>. Push it in firmly until the exposed copper is fully inside the hole and the clip grips it.</div></li>
+    <li><div class="step-content">Insert the bare black wire end into any hole in the breadboard's <strong>Black (−) GND rail</strong>.</div></li>
+    <li><div class="step-content">Plug the male barrel plug of the SMPS 5V adapter into the DC Barrel Female socket. The entire circuit now receives clean 5V power the moment the SMPS is plugged into the wall.</div></li>
+  </ol>
+
+</div><!-- /section-body -->
+
+<hr class="phase-divider">
+
+<!-- ══════════════════════════════ PHASE 4 -->
+<div class="phase-header" id="phase4">
+  <div class="phase-eyebrow">Phase 4</div>
+  <h2>Physical Enclosure Work &amp; Crafting</h2>
+</div>
+<div class="section-body">
+
+  <h3 id="p4s1">Cardboard Box Geometry &amp; Cutting Blueprint</h3>
+  <p>Your box: <strong>Height = 9cm, Width = 11cm, Length = 12cm.</strong> We will use: the bottom face (facing downward into the tank) for the ultrasonic sensor, the front face (facing outward) for the OLED display, and the rear or side face for the power entry.</p>
+
+  <h4>Cut 1 — HC-SR04 Sensor Windows (Bottom Face, facing downward)</h4>
+  <ol class="steps">
+    <li><div class="step-content">Place the box so the face you designate as the <strong>bottom</strong> (which will face downward into the tank opening) is facing up on your work surface.</div></li>
+    <li><div class="step-content">The HC-SR04 has two circular transducer "eyes" (silver cylinders, approximately 16mm diameter each) spaced approximately 25mm centre-to-centre apart.</div></li>
+    <li><div class="step-content">On the bottom face of the box (11cm × 12cm face), find the centre point of the face: that is 5.5cm from each short edge and 6cm from each long edge.</div></li>
+    <li><div class="step-content">From the centre point, mark two circles 12.5mm to the left and 12.5mm to the right. These are your two eye positions.</div></li>
+    <li><div class="step-content">Use a coin, compass, or a 16mm drill bit base as a guide to draw two 16mm-diameter circles. Cut these out carefully with a hobby knife, rotating and scoring in small passes rather than trying to cut in one stroke.</div></li>
+    <li><div class="step-content"><strong>Anti-reflection mounting:</strong> The HC-SR04 body must sit flush against the inside of the bottom face with the two eyes perfectly aligned with the cut holes. Glue or tape it from the inside so the sensor faces downward through the holes and the cardboard interior walls do NOT create a reflective tunnel around the sensor. If needed, glue a short cardboard "shroud" (a 3cm × 3cm square with the two holes cut, placed flush against the bottom panel outside) to prevent sidewall reflections from the box interior interfering with the sound beam.</div></li>
+  </ol>
+
+  <h4>Cut 2 — OLED Display Window (Front Face)</h4>
+  <ol class="steps">
+    <li><div class="step-content">The 0.91" OLED module's visible screen area is approximately <strong>23mm wide × 8mm tall</strong>, with the PCB board being approximately 35mm × 17mm.</div></li>
+    <li><div class="step-content">On the front face of the box (11cm wide × 9cm tall), mark a rectangle positioned <strong>2cm from the top edge</strong> and <strong>centred horizontally (leaving 4.4cm from each side to the centre-line)</strong>.</div></li>
+    <li><div class="step-content">The cut-out rectangle should be exactly <strong>25mm wide × 10mm tall</strong> — just large enough for the screen to be visible but not so large the module falls through.</div></li>
+    <li><div class="step-content">Cut this rectangle cleanly. From the inside, push the OLED module so the screen sits directly behind the window, face flush with the exterior. Secure the OLED PCB with a small piece of cardboard bracket glued behind it, holding the screen face at the window without gaps.</div></li>
+  </ol>
+
+  <h4>Cut 3 — Power Entry Hole (Rear or Side Face)</h4>
+  <ol class="steps">
+    <li><div class="step-content">On the rear face (or any side you prefer), mark a circle of approximately <strong>9–10mm diameter</strong> in the centre of the lower third of that face.</div></li>
+    <li><div class="step-content">Cut the hole. This is where the DC Barrel Female connector sits, with its barrel socket facing outward and the wire leads going inside the box to the breadboard.</div></li>
+    <li><div class="step-content">Hot-glue the DC barrel socket firmly into this hole from the inside, ensuring the barrel socket is flush with the exterior surface and cannot rotate or be pushed inward when you plug the adapter in.</div></li>
+  </ol>
+
+  <h3 id="p4s2">Terminal Wiring &amp; Heat Shrink Insulation — Beginner Masterclass</h3>
+
+  <h4>Part A — How to Strip a Wire</h4>
+  <ol class="steps">
+    <li><div class="step-content">Hold the wire firmly in your non-dominant hand. With your other hand, hold a wire stripper (or sharp hobby knife) and place the blade 8–10mm from the wire end.</div></li>
+    <li><div class="step-content">With wire strippers: close the tool's jaws around the wire at that 8mm mark, then pull the tool toward the wire tip. The plastic insulation sleeve slides off, leaving bright copper strands exposed.</div></li>
+    <li><div class="step-content">With a hobby knife: score around the circumference of the insulation — do NOT press hard, just lightly score through the plastic without cutting the copper wires beneath. Then bend the wire to crack the insulation and slide it off.</div></li>
+    <li><div class="step-content">Twist the exposed copper strands together clockwise with your fingers so they form a tight, neat bundle — no stray strands sticking out.</div></li>
+  </ol>
+
+  <h4>Part B — Securing Wires into Screw Terminals</h4>
+  <ol class="steps">
+    <li><div class="step-content">The 5.08mm pitch 2-pin screw terminal has a green plastic body with two small metal clamp holes and a small Phillips or flathead screw above each hole.</div></li>
+    <li><div class="step-content">Use a small screwdriver to loosen the screw on one terminal hole — turn counter-clockwise. Do not remove the screw completely, just loosen it enough that the internal metal clamp opens up.</div></li>
+    <li><div class="step-content">Insert the stripped, twisted end of your wire straight into the hole. Push it in fully — no copper should remain visible outside the terminal body.</div></li>
+    <li><div class="step-content">Tighten the screw clockwise, firmly, until you feel resistance. Lightly tug the wire — if it does not come out, the connection is secure.</div></li>
+  </ol>
+
+  <h4>Part C — Heat Shrink Tubing Application</h4>
+  <ol class="steps">
+    <li><div class="step-content"><strong>BEFORE making any solder joint or wire splice</strong>, slide a piece of black heat shrink tubing onto one of the wires first. Push it up the wire well out of the way, above where you will make the join. You cannot put it on after the join is made.</div></li>
+    <li><div class="step-content">Make your wire splice or connection (twist the bare copper strands of two wires together tightly, or solder them).</div></li>
+    <li><div class="step-content">Slide the heat shrink tube down from its temporary position until it fully covers the bare metal splice — it should extend at least 5mm beyond the bare metal on each side.</div></li>
+    <li><div class="step-content">Apply heat from a heat gun (set to low) or a cigarette lighter held 5–7cm away, moving slowly back and forth. The tube will shrink tightly around the wire in 3–5 seconds. Do NOT hold the heat in one spot — keep it moving or you will melt the wire insulation.</div></li>
+    <li><div class="step-content">Allow the tubing to cool for 30 seconds before touching — it is very hot immediately after shrinking.</div></li>
+  </ol>
+
+  <h4>Part D — How the Relay Breaks the Pump Power Wire (Safe Demonstration)</h4>
+  <div class="callout callout-warn">
+    <strong>⚠️ DO NOT Connect 230V Mains During Testing</strong>
+    During all bench testing and development, simulate the pump with a small 5V LED (with a 330Ω resistor in series) or a small 5V DC hobby motor. Only a qualified electrician should connect your relay to 230V mains AC pump wiring for final installation.
+  </div>
+  <p>The Songle relay is conceptually a remote-controlled light switch inside a box. It has three screw terminals on one side: <strong>COM (Common), NO (Normally Open), and NC (Normally Closed)</strong>. For a pump shutoff circuit, we use COM and NO:</p>
+  <ul>
+    <li><strong>COM</strong> is always connected — one end of the incoming power wire to the pump.</li>
+    <li><strong>NO</strong> (Normally Open) is the output — the other side that goes to the pump. When the relay is energized (IN1 = LOW from ESP32), COM and NO are connected, completing the pump circuit (pump ON). When de-energized (IN1 = HIGH), NO disconnects, breaking the pump circuit (pump OFF).</li>
+  </ul>
+  <p>For your screw terminal installation: strip both ends of the pump power wire, insert one end into the COM screw terminal and tighten, and run the other wire segment from NO to the pump motor.</p>
+
+</div><!-- /section-body -->
+
+<hr class="phase-divider">
+
+<!-- ══════════════════════════════ PHASE 5 -->
+<div class="phase-header" id="phase5">
+  <div class="phase-eyebrow">Phase 5</div>
+  <h2>Bench Testing, Commissioning &amp; Error Troubleshooting</h2>
+</div>
+<div class="section-body">
+
+  <h3 id="p5s1">Safe Start-Up Validation Sequence — 3-Step Method</h3>
+
+  <h4>Step 1 — Upload the Firmware &amp; Verify Boot</h4>
+  <ol class="steps">
+    <li><div class="step-content">Connect the ESP32 to your computer via the Celebrat USB cable. Do NOT plug in the SMPS adapter yet — power comes from USB only during this step.</div></li>
+    <li><div class="step-content">In the Arduino IDE, open the firmware code (paste the complete code from Phase 2). Verify the board is set to "ESP32 Dev Module" and the correct COM port is selected (Tools → Board and Tools → Port).</div></li>
+    <li><div class="step-content">Click the <strong>Upload</strong> button (the right-arrow icon). The IDE will compile the code and then flash it to the ESP32. You will see progress messages at the bottom of the screen. It takes 15–30 seconds. When done, you see "Done uploading."</div></li>
+    <li><div class="step-content">Open <strong>Tools → Serial Monitor</strong>. Set the baud rate dropdown to <strong>115200</strong>. You should see text appearing: <code>"=== Smart Water Tank Monitor Booting ==="</code> followed by repeated distance and level readings. This confirms the firmware is running.</div></li>
+    <li><div class="step-content">The OLED display should show the splash screen "WATER MONITOR / Initialising..." for 1.5 seconds, then switch to live data showing LVL, PUMP, and ALERT rows.</div></li>
+  </ol>
+
+  <h4>Step 2 — Sensor Range Tracking Test (Paper Mock Surface)</h4>
+  <ol class="steps">
+    <li><div class="step-content">Hold a flat, rigid piece of cardboard or thick A4 paper horizontally below the HC-SR04 sensor (act as a mock water surface), about 30cm away from the sensor face.</div></li>
+    <li><div class="step-content">Watch the Serial Monitor. The distance reading should show approximately 30cm (within ±1–2cm is normal). The OLED should update to show the corresponding water level percentage.</div></li>
+    <li><div class="step-content">Slowly move the cardboard closer to the sensor (simulating rising water). The distance value should DECREASE. The water level percentage should INCREASE.</div></li>
+    <li><div class="step-content">Move the cardboard very close to the sensor (within 5cm). The level should read near 100%. At this point the relay should click OFF (you'll hear a physical "click" from the relay module — this is normal and confirms the relay is switching). The OLED PUMP status should show "OFF" and ALERT should show "TANK FULL".</div></li>
+    <li><div class="step-content">Move the cardboard far away (simulating almost-empty tank — distance > 85cm of your 100cm configured depth). The level should read ≤15%. The buzzer should begin its pulsing beep alarm. The relay should click ON (pump circuit closed). OLED should show "LOW WATER!" alert.</div></li>
+  </ol>
+
+  <h4>Step 3 — Relay Verification Without Mains Voltage</h4>
+  <ol class="steps">
+    <li><div class="step-content">Listen for the relay's audible click. When the relay energizes (pump ON command), you will hear a clear "click." When it de-energizes (pump OFF), another "click." If you hear these sounds in response to your paper movements from Step 2, the relay is functioning perfectly.</div></li>
+    <li><div class="step-content">Look at the relay module's own onboard LED indicator. Most Songle relay modules have a small LED that lights up when the relay coil is energized. Confirm this LED turns on and off in sync with your test commands.</div></li>
+    <li><div class="step-content">Optionally, use a multimeter on continuity mode: place one probe on COM and the other on NO of the relay's screw terminals. When the relay is energized (pump ON state), the multimeter should beep (continuity = closed circuit). When de-energized (pump OFF), no beep (open circuit = broken pump path). This 100% confirms proper switching without any mains voltage whatsoever.</div></li>
+  </ol>
+
+  <h3 id="p5s2">Critical Fault Diagnostics — Top 3 Beginner Mistakes</h3>
+
+  <h4>Fault 1 — OLED Screen Stays Completely Blank</h4>
+  <p><strong>Most likely cause: Wrong I²C address.</strong> Most 0.91" 128×32 OLED modules use address <code>0x3C</code>, but a small number ship with <code>0x3D</code>. If the address in your code doesn't match your physical module, the library cannot find the display and it stays dark.</p>
+  <p><strong>Diagnosis:</strong> Run this I²C scanner sketch to find the actual address of your OLED:</p>
+  <pre><span class="pp">#include &lt;Wire.h&gt;</span>
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  Serial.<span class="fn">begin</span>(<span class="nm">115200</span>);
+  Wire.<span class="fn">begin</span>(<span class="nm">21</span>, <span class="nm">22</span>);
+  Serial.<span class="fn">println</span>(<span class="st">"Scanning I2C bus..."</span>);
+  <span class="kw">for</span> (<span class="kw">byte</span> addr = <span class="nm">1</span>; addr &lt; <span class="nm">127</span>; addr++) {
+    Wire.<span class="fn">beginTransmission</span>(addr);
+    <span class="kw">if</span> (Wire.<span class="fn">endTransmission</span>() == <span class="nm">0</span>) {
+      Serial.<span class="fn">print</span>(<span class="st">"Found device at: 0x"</span>);
+      Serial.<span class="fn">println</span>(addr, HEX);
+    }
+  }
+}
+<span class="kw">void</span> <span class="fn">loop</span>() {}</pre>
+  <p><strong>Fix:</strong> Upload this scanner, open Serial Monitor at 115200 baud. It will print the actual I²C address found. If it says <code>0x3D</code>, change <code>#define SCREEN_ADDRESS 0x3C</code> to <code>#define SCREEN_ADDRESS 0x3D</code> in the main firmware and re-upload.</p>
+  <p><strong>Second cause: VCC connected to 5V instead of 3.3V.</strong> Check that the OLED VCC wire goes to the ESP32's 3V3 pin, not the 5V breadboard rail. A 5V connection may have already damaged the module — test with a replacement if address fix doesn't work.</p>
+
+  <h4>Fault 2 — Sensor Always Reads 0cm or Wildly Wrong Values</h4>
+  <p><strong>Most likely cause: Voltage divider wired backwards (resistor positions swapped).</strong> If you placed the 2kΩ resistor between the ECHO signal and the midpoint (instead of the 1kΩ), the midpoint will output approximately 1.67V — too low for the ESP32 to register as a proper HIGH signal, causing all readings to fail.</p>
+  <p><strong>Diagnosis:</strong> Use a multimeter on DC voltage mode. Place the BLACK probe on the GND rail. Place the RED probe on the wire that goes from the midpoint junction to GPIO 18. When the ECHO pin is supposed to be HIGH (just after firing the sensor), you should read approximately 3.3V. If you read near 0V, the divider is flipped.</p>
+  <p><strong>Fix:</strong> Swap the resistors. The <strong>1kΩ goes between ECHO (top/signal side) and the midpoint</strong>. The <strong>2kΩ goes between the midpoint and GND (bottom)</strong>. This is the only correct orientation that gives 5V × (2/(1+2)) = 3.33V at the midpoint.</p>
+  <p><strong>Second cause: TRIG and ECHO wires swapped.</strong> Verify that your TRIG wire (blue) goes to GPIO 5 and ECHO signal path goes to GPIO 18. If swapped, GPIO 5 receives the 5V signal directly — this will also damage the ESP32 over time.</p>
+
+  <h4>Fault 3 — Reversed VCC/GND Rails (System Won't Power On or Smokes)</h4>
+  <p><strong>Cause: The red (positive) and black (negative) wires from the DC barrel connector were plugged into the wrong breadboard rails.</strong> This reverses power to every component simultaneously.</p>
+  <p><strong>Diagnosis:</strong> Before plugging in the SMPS adapter for the first time, use a multimeter in DC voltage mode. Plug in the SMPS. Do NOT connect the ESP32 yet. Place the red multimeter probe in the red (+) rail and the black probe in the black (−) rail. You should read exactly <strong>+5.0V</strong>. If you read <strong>−5.0V</strong> (negative), the rails are reversed.</p>
+  <p><strong>Fix:</strong> Unplug the SMPS immediately. Remove both barrel connector wires from the breadboard. Re-insert the red wire into the RED rail and the black wire into the BLACK/BLUE rail. Verify with the multimeter again before connecting any components.</p>
+
+  <div class="callout callout-tip">
+    <strong>✅ General Debug Rule — One Wire at a Time</strong>
+    If something doesn't work, resist the urge to change multiple things at once. Change one wire, one setting, or one line of code at a time. Re-test after each single change. This is how every professional engineer debugs — it is not slow, it is the fastest way to find the real problem.
+  </div>
+
+  <div class="callout callout-info">
+    <strong>📋 Final Pre-Submission Checklist</strong>
+    Before submitting your RD1 project, verify: ☑ All wiring secured (no loose wires), ☑ Voltage divider verified with multimeter, ☑ OLED displays correct live data, ☑ Relay clicks at 90% tank level, ☑ Buzzer pulses at 15% level, ☑ Serial Monitor shows correct distance and level values, ☑ Box enclosure fully assembled and labelled, ☑ Power entry hole strain-relieved (cable tie or hot glue on wire inside box).
+  </div>
+
+</div><!-- /section-body -->
+
+<div style="background:var(--ink); color:rgba(255,255,255,0.55); text-align:center; padding:2rem; font-size:0.82rem; margin-left:0;">
+  Smart Water Tank Level Monitor — Complete Technical Manual &nbsp;|&nbsp; German Tech RD1 Certification &nbsp;|&nbsp; Generated for Sri Lanka Build &nbsp;|&nbsp; All phases: Software → Firmware → Wiring → Enclosure → Testing
+</div>
+
+</div><!-- /main -->
+</body>
+</html>

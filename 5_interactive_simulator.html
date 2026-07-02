@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Interactive Simulator — Smart Water Tank Level Monitor</title>
+<style>
+:root{
+  --navy:#0d1b2a; --steel:#1d3557; --teal:#2a9d8f; --amber:#ffb703;
+  --paper:#eef2f7; --card:#ffffff; --line:#c7d2e0; --ink:#0d1b2a; --mut:#5b6b7f;
+  --red:#e63946; --green:#2bbf6a; --orange:#fb8500; --gray:#8896a6;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; font-family:'Segoe UI',Helvetica,Arial,sans-serif; background:var(--paper); color:var(--ink);
+  padding:18px;
+}
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--navy); color:white; padding:14px 22px; border-radius:10px 10px 0 0;
+}
+.topbar .proj{font-size:12px; letter-spacing:.06em; color:#9fb3c8; text-transform:uppercase;}
+.topbar h1{font-size:18px; margin:2px 0 0; font-weight:700;}
+.sheet{font-size:12px; color:#9fb3c8; text-align:right; line-height:1.5;}
+.sheet b{color:white;}
+.card{
+  background:var(--card); border:1px solid var(--line); border-top:none;
+  border-radius:0 0 10px 10px; padding:22px; box-shadow:0 4px 18px rgba(13,27,42,0.08);
+}
+.grid{
+  display:grid; grid-template-columns: 280px 1fr; gap:28px; align-items:start;
+}
+@media (max-width:780px){ .grid{grid-template-columns:1fr;} }
+
+/* ---------- TANK PANEL ---------- */
+.tank-col{display:flex; flex-direction:column; align-items:center;}
+.bracket-wrap{display:flex; flex-direction:column; align-items:center; margin-bottom:2px;}
+.bracket-arm{width:2px; height:18px; background:#778; }
+.sensor-chip{
+  width:64px; height:26px; background:var(--teal); border-radius:5px; display:flex;
+  align-items:center; justify-content:center; gap:8px; box-shadow:0 2px 6px rgba(0,0,0,.2);
+}
+.sensor-chip .eye{width:11px; height:11px; border-radius:50%; background:#dfe9ec; border:1px solid #14524a;}
+.sensor-label{font-size:10.5px; color:var(--steel); margin-top:4px; text-align:center; font-weight:600;}
+.beam{width:1px; height:26px; background:repeating-linear-gradient(to bottom, var(--teal) 0 4px, transparent 4px 8px); margin:2px 0;}
+
+.tank{
+  position:relative; width:140px; height:260px; border:4px solid var(--steel); border-radius:8px;
+  background:#f4f8fb; overflow:hidden; box-shadow:inset 0 0 14px rgba(0,0,0,.08);
+}
+.tank-water{
+  position:absolute; bottom:0; left:0; width:100%; background:linear-gradient(180deg,#5fb3d9,#1d7fa8);
+  transition:height .35s ease;
+}
+.tank-water::before{
+  content:""; position:absolute; top:-4px; left:0; width:200%; height:8px;
+  background:radial-gradient(circle at 10px 4px, #cdeefb 0 6px, transparent 7px);
+  animation:wave 2.2s linear infinite;
+}
+@keyframes wave{ from{transform:translateX(0);} to{transform:translateX(-20px);} }
+.tank-ticks{position:absolute; inset:0; pointer-events:none;}
+.tick{position:absolute; left:0; width:10px; height:1px; background:#9fb3c8;}
+.tick-label{position:absolute; font-size:9px; color:var(--mut);}
+.level-readout{
+  margin-top:12px; font-size:28px; font-weight:800; color:var(--steel); font-family:'Consolas',monospace;
+}
+.level-readout span{font-size:15px; color:var(--mut); font-weight:600;}
+.slider-row{width:100%; margin-top:14px;}
+.slider-row input[type=range]{width:100%; accent-color:var(--teal); height:22px;}
+.presets{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; justify-content:center;}
+.presets button{
+  border:1px solid var(--line); background:#f7fafc; color:var(--steel); border-radius:6px;
+  padding:4px 9px; font-size:11.5px; cursor:pointer; font-weight:600;
+}
+.presets button:hover{background:var(--teal); color:white; border-color:var(--teal);}
+
+/* ---------- RIGHT COLUMN ---------- */
+.right-col{display:flex; flex-direction:column; gap:18px;}
+.oled-frame{
+  background:#1b1f23; border-radius:10px; padding:14px; display:flex; gap:16px; align-items:center;
+  box-shadow:0 3px 10px rgba(0,0,0,.18);
+}
+.oled-screen{
+  background:#06120d; border:2px solid #0e2a1d; border-radius:4px; width:230px; height:96px;
+  font-family:'Consolas',monospace; color:#3CFF8E; padding:10px 12px; font-size:13px; line-height:1.55;
+  box-shadow:inset 0 0 10px rgba(60,255,142,0.08);
+}
+.oled-screen .dim{color:#1f7a4a;}
+.oled-label{color:#9fb3c8; font-size:11px; letter-spacing:.05em;}
+
+.status-row{display:flex; gap:14px;}
+.status-card{
+  flex:1; border-radius:10px; padding:12px 14px; color:white; font-weight:700; font-size:13px;
+  display:flex; flex-direction:column; gap:4px; transition:background .3s ease;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+.status-card .big{font-size:17px;}
+.status-card .small{font-size:11px; font-weight:500; opacity:.85;}
+.status-card.relay-on{background:var(--green);}
+.status-card.relay-off{background:var(--red);}
+.status-card.buzzer-idle{background:var(--gray);}
+.status-card.buzzer-alarm{background:var(--orange); animation:flash 0.6s steps(1) infinite;}
+@keyframes flash{ 50%{ background:#7a4a05; } }
+
+.esp32-panel{
+  background:#f7fafc; border:1px solid var(--line); border-radius:10px; padding:18px 26px;
+  display:flex; align-items:center; justify-content:center; gap:0;
+}
+.esp32-pins-left, .esp32-pins-right{display:flex; flex-direction:column; gap:10px;}
+.pin-row{display:flex; align-items:center; gap:7px; font-size:11px; font-family:'Consolas',monospace; color:var(--steel);}
+.esp32-pins-right .pin-row{flex-direction:row-reverse;}
+.dot{width:11px; height:11px; border-radius:50%; background:#cfd8e3; border:1.5px solid #97a6ba; transition:all .25s ease;}
+.dot.lit-teal{background:#2a9d8f; border-color:#1c6f64; box-shadow:0 0 8px 2px rgba(42,157,143,.8);}
+.dot.lit-cyan{background:#4cc9f0; border-color:#2a93b0; box-shadow:0 0 8px 2px rgba(76,201,240,.8);}
+.dot.lit-green{background:var(--green); border-color:#1c8a4d; box-shadow:0 0 8px 2px rgba(43,191,106,.8);}
+.dot.lit-red{background:var(--red); border-color:#a31f29; box-shadow:0 0 8px 2px rgba(230,57,70,.8);}
+.dot.lit-orange{background:var(--orange); border-color:#a85700; box-shadow:0 0 9px 2px rgba(251,133,0,.85); animation:pulse .6s steps(1) infinite;}
+@keyframes pulse{50%{opacity:.35;}}
+.dot.pulse-teal{animation:softpulse 1.3s ease-in-out infinite;}
+@keyframes softpulse{0%,100%{box-shadow:0 0 4px 1px rgba(42,157,143,.5);} 50%{box-shadow:0 0 10px 3px rgba(42,157,143,.95);}}
+.esp32-body{
+  background:var(--navy); color:white; width:120px; height:150px; border-radius:6px;
+  display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px;
+  font-weight:700; margin:0 18px; box-shadow:0 2px 10px rgba(0,0,0,.25); line-height:1.4;
+}
+.legend-note{font-size:12px; color:var(--mut); text-align:center; margin-top:4px;}
+.footnote{font-size:12px; color:var(--mut); text-align:center; margin-top:18px; border-top:1px dashed var(--line); padding-top:14px;}
+h2.section-title{font-size:12.5px; color:var(--steel); letter-spacing:.05em; text-transform:uppercase; margin:0 0 8px;}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <div class="proj">Smart Water Tank Level Monitor &middot; German Tech RD1 Certification Project</div>
+      <h1>Interactive Behavior Simulator</h1>
+    </div>
+    <div class="sheet">SHEET 5 OF 5<br><b>REV A</b> &middot; Live Demo</div>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+
+      <!-- TANK COLUMN -->
+      <div class="tank-col">
+        <div class="bracket-wrap">
+          <div class="sensor-label">HC-SR04</div>
+          <div class="bracket-arm"></div>
+          <div class="sensor-chip"><div class="eye"></div><div class="eye"></div></div>
+          <div class="beam"></div>
+        </div>
+        <div class="tank">
+          <div class="tank-water" id="water" style="height:75%"></div>
+          <div class="tank-ticks" id="ticks"></div>
+        </div>
+        <div class="level-readout" id="levelReadout">75<span>%</span></div>
+        <div class="slider-row">
+          <input type="range" id="levelSlider" min="0" max="100" value="75">
+        </div>
+        <div class="presets">
+          <button data-val="0">0%</button>
+          <button data-val="10">10%</button>
+          <button data-val="50">50%</button>
+          <button data-val="89">89%</button>
+          <button data-val="90">90%</button>
+          <button data-val="100">100%</button>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="right-col">
+        <div>
+          <h2 class="section-title">OLED Display (live)</h2>
+          <div class="oled-frame">
+            <div class="oled-screen" id="oledScreen"></div>
+            <div class="oled-label">0.96&Prime; I2C<br>SSD1306<br>128&times;64</div>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">Actuator Status</h2>
+          <div class="status-row">
+            <div class="status-card relay-on" id="relayCard">
+              <div class="small">RELAY &middot; GPIO26</div>
+              <div class="big" id="relayText">PUMP: ON</div>
+            </div>
+            <div class="status-card buzzer-idle" id="buzzerCard">
+              <div class="small">BUZZER &middot; GPIO27</div>
+              <div class="big" id="buzzerText">ALARM: OFF</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">ESP32 DevKit V1 &mdash; Live GPIO Activity</h2>
+          <div class="esp32-panel">
+            <div class="esp32-pins-left">
+              <div class="pin-row"><div class="dot pulse-teal" id="pinTrig"></div> GPIO5 &nbsp;TRIG</div>
+              <div class="pin-row"><div class="dot pulse-teal" id="pinEcho"></div> GPIO18 ECHO</div>
+              <div class="pin-row"><div class="dot lit-cyan" id="pinSda"></div> GPIO21 SDA</div>
+              <div class="pin-row"><div class="dot lit-cyan" id="pinScl"></div> GPIO22 SCL</div>
+            </div>
+            <div class="esp32-body">ESP32<br>DevKit&nbsp;V1<br><span style="font-size:9px; font-weight:500; opacity:.7;">38-PIN</span></div>
+            <div class="esp32-pins-right">
+              <div class="pin-row"><div class="dot lit-green" id="pinRelay"></div> GPIO26 RELAY</div>
+              <div class="pin-row"><div class="dot" id="pinBuzzer"></div> GPIO27 BUZZER</div>
+            </div>
+          </div>
+          <div class="legend-note">Teal = continuous ultrasonic sensing &middot; Cyan = I2C display refresh &middot; Green/Red = pump state &middot; Orange (flashing) = low-water alarm active</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footnote">
+      Logic implemented exactly as specified: relay (pump) switches OFF and the indicator turns red once tank level reaches <b>&ge;90%</b>.
+      Buzzer alarm flashes orange whenever level drops <b>below 15%</b>. Drag the slider or use the preset buttons to test both thresholds.
+    </div>
+  </div>
+
+<script>
+const slider = document.getElementById('levelSlider');
+const water = document.getElementById('water');
+const levelReadout = document.getElementById('levelReadout');
+const oledScreen = document.getElementById('oledScreen');
+const relayCard = document.getElementById('relayCard');
+const relayText = document.getElementById('relayText');
+const buzzerCard = document.getElementById('buzzerCard');
+const buzzerText = document.getElementById('buzzerText');
+const pinRelay = document.getElementById('pinRelay');
+const pinBuzzer = document.getElementById('pinBuzzer');
+const ticks = document.getElementById('ticks');
+
+// build tick marks 0/25/50/75/100
+[0,25,50,75,100].forEach(v=>{
+  const t = document.createElement('div');
+  t.className='tick';
+  t.style.bottom = v+'%';
+  ticks.appendChild(t);
+  const l = document.createElement('div');
+  l.className='tick-label';
+  l.style.bottom = (v===0? -4 : v-3)+'%';
+  l.style.right='-26px';
+  l.textContent=v;
+  ticks.appendChild(l);
+});
+
+function render(level){
+  level = Math.max(0, Math.min(100, level));
+  water.style.height = level + '%';
+  levelReadout.innerHTML = level + '<span>%</span>';
+
+  const pumpOn = level < 90;
+  const lowWater = level < 15;
+
+  // OLED text
+  oledScreen.innerHTML =
+    `<div>TANK LEVEL</div>` +
+    `<div style="font-size:22px; margin:2px 0;">${String(level).padStart(2,' ')}%</div>` +
+    `<div>PUMP: ${pumpOn ? 'ON' : 'OFF'}</div>` +
+    `<div class="${lowWater ? '' : 'dim'}">${lowWater ? 'STATUS: LOW WATER!' : 'STATUS: OK'}</div>`;
+
+  // relay card + pin
+  if(pumpOn){
+    relayCard.className = 'status-card relay-on';
+    relayText.textContent = 'PUMP: ON';
+    pinRelay.className = 'dot lit-green';
+  } else {
+    relayCard.className = 'status-card relay-off';
+    relayText.textContent = 'PUMP: OFF';
+    pinRelay.className = 'dot lit-red';
+  }
+
+  // buzzer card + pin
+  if(lowWater){
+    buzzerCard.className = 'status-card buzzer-alarm';
+    buzzerText.textContent = 'ALARM: LOW WATER';
+    pinBuzzer.className = 'dot lit-orange';
+  } else {
+    buzzerCard.className = 'status-card buzzer-idle';
+    buzzerText.textContent = 'ALARM: OFF';
+    pinBuzzer.className = 'dot';
+  }
+}
+
+slider.addEventListener('input', e => render(parseInt(e.target.value,10)));
+document.querySelectorAll('.presets button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const v = parseInt(btn.dataset.val,10);
+    slider.value = v;
+    render(v);
+  });
+});
+
+render(parseInt(slider.value,10));
+</script>
+</body>
+</html>
